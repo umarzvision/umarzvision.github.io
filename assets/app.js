@@ -154,21 +154,34 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
 /* ---------- Anjom: карточка ближайшей съёмки ---------- */
 const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
 (() => {
-  const box = $('.a-card'); if (!box) return;
+  const box = $('.a-dm'); if (!box) return;
   const alive = watch(box);
   const list = [
-    ['5 декабр (Шб)','баъди 2 соат','11:00','Дежурный по городу','Новые электроавтобусы','Авесто','Кохи Навруз','(нишонӣ: Республиканский стадион)'],
-    ['6 декабр (Як)','баъди 1 рӯз','09:30','Made in Tajikistan','Как шьют ковры','Фабрика «Гулистон»','Хуҷанд, кӯчаи Ленин 12','(нишонӣ: бозори Панҷшанбе)'],
-    ['8 декабр (Дш)','баъди 3 рӯз','15:00','Интервью','Итоги года с директором','ЗетМобайл','Айнӣ 50/2','(нишонӣ: БЦ «Созидание»)'],
+    { d: 5, sum: '<span data-k="fmt">Дежурка</span>, <span data-k="cl">Авесто</span>. Снимаем <span data-k="t">в субботу в 11:00</span>, <span data-k="ad">Кохи Навруз</span>, контакт Малика', t: '11:00', day: 'Шб', fmt: 'Дежурный по городу', ad: 'Кохи Навруз' },
+    { d: 1, sum: '<span data-k="fmt">Made in Tajikistan</span> — ковровая фабрика. <span data-k="t">Вторник, 09:30</span>, <span data-k="ad">Хуҷанд, Ленин 12</span>', t: '09:30', day: 'Сш', fmt: 'Made in Tajikistan', ad: 'Хуҷанд, Ленин 12' },
+    { d: 3, sum: '<span data-k="fmt">Интервью</span> с директором, <span data-k="cl">ЗетМобайл</span>. <span data-k="t">Четверг 15:00</span>, <span data-k="ad">Айнӣ 50/2</span>', t: '15:00', day: 'Пш', fmt: 'Интервью', ad: 'Айнӣ 50/2' },
   ];
-  const ids = ['aDate','aLeft','aTime','aFmt','aTopic','aClient','aAddr','aLm'];
-  let i = 0;
+  const sum = $('#aSum'), ph = $('#aPh'), days = $$('.a-day', box), fields = $$('.a-f', box);
+  const order = ['fmt', 't', 'ad'];
+  let i = 0, step = 0;
+  const place = d => { const el = days[d]; ph.style.left = (el.offsetLeft + el.offsetWidth / 2 - 1) + 'px'; days.forEach((x, k) => x.classList.toggle('on', k === d)); };
+  const load = v => {
+    sum.innerHTML = v.sum; $('#aTime').textContent = v.t; $('#aDay').textContent = v.day; $('#aFmt').textContent = v.fmt; $('#aAd').textContent = v.ad;
+    fields.forEach(f => f.classList.remove('on')); place(v.d);
+  };
+  load(list[0]);
+  addEventListener('resize', () => place(list[i % list.length].d));
   setInterval(() => {
     if (!alive() || reduce) return;
-    const v = list[++i % list.length], fade = [$('#aTime'), $('.a-topic')];
-    fade.forEach(e => e.classList.add('a-fade'));
-    setTimeout(() => { ids.forEach((id, k) => { $('#' + id).textContent = v[k]; }); fade.forEach(e => e.classList.remove('a-fade')); }, 350);
-  }, 3400);
+    if (step < order.length) {
+      const k = order[step++];
+      $$('span', sum).forEach(s => s.classList.toggle('on', s.dataset.k === k));
+      fields.forEach(f => { if (f.dataset.k === k) f.classList.add('on'); });
+    } else if (step++ > order.length + 1) {
+      step = 0; load(list[++i % list.length]);
+    } else $$('span', sum).forEach(s => s.classList.remove('on'));
+  }, 900);
+  if (reduce) fields.forEach(f => f.classList.add('on'));
 })();
 
 /* ---------- Hisob: новые траты ---------- */
@@ -311,11 +324,6 @@ function unlock(login, data) {
   const P = data.products;
   for (const card of $$('[data-p]')) {
     const id = card.dataset.p, p = P[id], el = card.querySelector('.dl');
-    if (id === 'anjom' && el) {
-      el.innerHTML = `<div class="dl-row"><a class="main" href="${ANJOM_URL}" target="_blank" rel="noopener">${ICON_GO}Открыть Anjom</a></div>
-        <div class="dl-note">Вход в Anjom — по своему логину. На телефоне: откройте ссылку → «Поделиться» → «На экран „Домой“».</div>`;
-      continue;
-    }
     if (!p || !el) continue;
     if (p.repo) {
       renderButtons(el, p.fallback.version, p.fallback.files);
