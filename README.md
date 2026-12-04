@@ -1,6 +1,8 @@
 # ustokhona.github.io
 
-Сайт студии **Ustokhona** — программы и плагины: Viro, Qalam, Jilo, Oddi, Hisob.
+Сайт студии **Ustokhona** — программы и плагины: Viro, Qalam, Jilo, Oddi, Hisob, Anjom.
+
+Anjom — планировщик съёмок команды: https://ustokhona.github.io/anjom/ (своя авторизация, ссылка не шифруется).
 
 `usub/` — веб-инструмент **uSub** (субтитры .srt из текста): https://ustokhona.github.io/usub/
 
