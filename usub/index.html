@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>uSub — умные субтитры</title>
+<meta name="description" content="uSub — разбивает текст на субтитры .srt по смыслу. Работает в браузере, видео не загружается на сервер.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F25C19'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='38' font-weight='800' text-anchor='middle' fill='%230F0F10'%3Eu%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --orange:#F25C19; --orange-hover:#FF6D2B; --on-orange:#0F0F10;
+  --yellow:#FED800;
+  --radius:14px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --bg:#0F0F10; --panel:#18181B; --panel-2:#1F1F23; --border:#2A2A2F; --border-strong:#3A3A41;
+  --text:#F2F2EE; --muted:#9E9EA6; --frame:#232327; --frame-label:#5E5E66;
+  --active-bg:#2A2410; --active-border:#FED800; --active-text:#FED800;
+  --chip-bg:#FED800; --chip-text:#0F0F10; --warn:#FF9466; --seg-on:#2C2C31;
+}
+[data-theme="light"]{
+  --bg:#F5F4F1; --panel:#FFFFFF; --panel-2:#FAFAF8; --border:#E3E1DB; --border-strong:#CFCCC4;
+  --text:#18181B; --muted:#62626A; --frame:#2A2A2E; --frame-label:#77777F;
+  --active-bg:#FFF6CC; --active-border:#D9A900; --active-text:#7A5A00;
+  --chip-bg:#FED800; --chip-text:#18181B; --warn:#B7410E; --seg-on:#ECEAE4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);transition:background .2s,color .2s}
+body{min-height:100vh;padding:22px 28px 28px}
+button,input,select,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--orange);color:var(--on-orange);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.brand h1{font-size:24px;font-weight:800;letter-spacing:-.6px}
+.brand h1 span{color:var(--orange)}
+.brand small{font-size:13px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--border-strong);background:var(--panel);font-size:14px;font-weight:600;transition:background .15s,transform .05s}
+.btn:hover{background:var(--panel-2)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--orange);border-color:var(--orange);color:var(--on-orange);font-weight:700}
+.btn-primary:hover{background:var(--orange-hover)}
+.ghost{width:34px;height:34px;border:0;background:transparent;border-radius:9px;color:var(--muted);opacity:.55;display:flex;align-items:center;justify-content:center;transition:opacity .15s,background .15s}
+.ghost:hover{opacity:1;background:var(--panel)}
+
+/* layout */
+.cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.col-left{flex:1 1 300px}
+.col-mid{flex:0 0 auto;width:640px;max-width:100%;align-items:center;gap:12px}
+.col-right{flex:1 1 320px}
+.step{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted)}
+.inp{height:44px;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:15px;font-weight:600}
+textarea.src{min-height:170px;resize:vertical;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-size:15px;line-height:1.6}
+.stats{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--text)}
+.seg.accent button[aria-pressed="true"]{background:var(--orange);color:var(--on-orange)}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer;user-select:none}
+.check input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{font-size:12px;line-height:1.45;color:var(--muted)}
+.check + .hint{padding-left:28px;margin-top:-6px}
+.gen{height:54px;border:0;border-radius:var(--radius);background:var(--orange);color:var(--on-orange);font-size:15px;font-weight:800;letter-spacing:.3px}
+.gen:hover{background:var(--orange-hover)}
+.kbd{font-size:12px;color:var(--muted);text-align:center;margin-top:-8px}
+
+/* preview */
+.ptool{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.font-pick{display:flex;align-items:center;gap:8px}
+.font-pick label{font-size:12px;color:var(--muted)}
+.font-pick select,.font-pick input{height:38px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 10px;font-size:13px;font-weight:600}
+.font-pick input{width:72px}
+.frame{position:relative;background:var(--frame);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;max-width:100%}
+.frame.v{height:min(576px,66vh);aspect-ratio:9/16}
+.frame.h{width:100%;aspect-ratio:16/9}
+.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+.frame.has-video video{display:block}
+.frame .label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--frame-label);font-size:12px;letter-spacing:1px;text-align:center;padding:12px}
+.frame.has-video .label{display:none}
+.drop{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:16px;background:rgba(242,92,25,.18);border:2px dashed var(--orange);border-radius:var(--radius);color:#fff;font-size:14px;font-weight:700;pointer-events:none}
+.frame.dragover .drop{display:flex}
+.safe{position:absolute;left:5%;right:5%;top:5%;bottom:5%;border:1px dashed rgba(255,255,255,.18);border-radius:4px;pointer-events:none}
+.reels{position:absolute;left:0;right:0;bottom:0;height:20%;background:rgba(254,216,0,.08);border-top:1px dashed rgba(254,216,0,.45);display:flex;align-items:flex-end;justify-content:flex-end;padding:6px 8px;font-size:10px;color:rgba(254,216,0,.75);pointer-events:none}
+.frame.h .reels{display:none}
+.sub{position:absolute;left:5%;right:5%;text-align:center;font-family:Arial,Helvetica,sans-serif;line-height:1.2;color:#fff;white-space:pre-line;overflow-wrap:break-word;pointer-events:none}
+.pctrl{width:100%;display:flex;align-items:center;gap:10px}
+.play{width:44px;height:44px;flex:0 0 auto;border-radius:22px;border:0;background:var(--text);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.pctrl input[type=range]{flex:1;accent-color:var(--yellow);height:24px}
+.ptime{font-size:12px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.pextra{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.pextra .pos{display:flex;align-items:center;gap:8px}
+.pextra input[type=range]{width:120px;accent-color:var(--orange)}
+.linkbtn{background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 2px}
+.linkbtn:hover{color:var(--text)}
+
+/* blocks */
+.bhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.badge{font-size:12px;font-weight:700;color:var(--chip-text);background:var(--chip-bg);border-radius:6px;padding:3px 8px;opacity:0;transition:opacity .25s}
+.badge.on{opacity:1}
+.tabs{display:flex;gap:4px}
+.tabs button{height:34px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:600}
+.tabs button[aria-selected="true"]{border-color:var(--border-strong);background:var(--panel);color:var(--text)}
+.list{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 250px);overflow:auto;padding-right:2px}
+.card{padding:12px 14px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;transition:border-color .15s,background .15s}
+.card.active{background:var(--active-bg);border-color:var(--active-border)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.card.active .meta{color:var(--active-text)}
+.meta .n{font-weight:700}
+.meta .warn{font-family:var(--font);font-weight:700;color:var(--warn)}
+.bt{width:100%;resize:none;border:0;background:transparent;font-size:15px;font-weight:500;line-height:1.4;overflow:hidden;padding:0}
+.bt:focus{outline:none}
+.card:focus-within{border-color:var(--orange)}
+.empty{padding:28px 16px;border:1px dashed var(--border-strong);border-radius:var(--radius);color:var(--muted);font-size:14px;line-height:1.5;text-align:center}
+textarea.srt{min-height:420px;resize:vertical;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre}
+.tips{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px dashed var(--border-strong);border-radius:12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.tips b{color:var(--text);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+[hidden]{display:none!important}
+@media (max-width:700px){body{padding:16px}.grid2{grid-template-columns:1fr 1fr}.list{max-height:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">u</div>
+    <h1>u<span>Sub</span></h1>
+    <small>умные субтитры из текста</small>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnRetime" type="button">Обновить таймкоды</button>
+    <button class="btn" id="btnCopy" type="button">Копировать</button>
+    <button class="btn btn-primary" id="btnDownload" type="button">Скачать .srt</button>
+    <button class="ghost" id="btnTheme" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема">
+      <svg id="icoTheme" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+    </button>
+  </div>
+</header>
+
+<div class="cols">
+  <!-- 01 / 02 -->
+  <section class="col col-left">
+    <div class="field">
+      <label for="src" class="step">01 · Текст</label>
+      <textarea id="src" class="src" placeholder="Вставьте текст — uSub разобьёт его на субтитры по смыслу. Пустая строка между абзацами = обязательная граница блока."></textarea>
+      <div class="stats"><span id="stChars">Символов: 0</span><span id="stWords">Слов: 0</span></div>
+    </div>
+
+    <div class="col" style="gap:10px">
+      <span class="step">02 · Разбивка</span>
+      <div class="seg" role="group" aria-label="Режим счёта">
+        <button type="button" id="modeChars" aria-pressed="true">По символам</button>
+        <button type="button" id="modeWords" aria-pressed="false">По словам</button>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="limit" id="limitLabel">Макс. символов в строке</label><input class="inp" id="limit" type="number" min="1" value="80"></div>
+        <div class="field"><label for="perBlock">Строк в блоке</label><input class="inp" id="perBlock" type="number" min="1" max="5" value="1"></div>
+        <div class="field"><label for="spc">Сек. на символ</label><input class="inp" id="spc" type="number" min="0.01" step="0.01" value="0.07"></div>
+        <div class="field"><label for="startTc">Старт</label><input class="inp" id="startTc" type="text" value="00:00:00,000" spellcheck="false"></div>
+      </div>
+      <div class="col" style="gap:4px">
+        <label class="check"><input type="checkbox" id="smart" checked>Разбивать по смыслу</label>
+        <div class="hint">Конец предложения — новая строка и новый блок, длинная строка рвётся на запятой, предлоги и союзы не висят в конце строки.</div>
+        <label class="check"><input type="checkbox" id="upper">Верхний регистр</label>
+      </div>
+    </div>
+    <button class="gen" id="btnGen" type="button">Сгенерировать</button>
+    <div class="kbd">Ctrl / ⌘ + Enter</div>
+  </section>
+
+  <!-- preview -->
+  <section class="col col-mid">
+    <div class="ptool">
+      <div class="seg accent" role="group" aria-label="Формат кадра">
+        <button type="button" id="aspV" aria-pressed="true">9:16 · Рилс</button>
+        <button type="button" id="aspH" aria-pressed="false">16:9 · YouTube</button>
+      </div>
+      <div class="font-pick">
+        <label for="fontPreset">Шрифт</label>
+        <select id="fontPreset">
+          <option value="custom">Свой размер</option>
+          <option value="premiere">Premiere Pro · Arial 48</option>
+        </select>
+        <input id="fontSize" type="number" min="8" max="300" value="40" aria-label="Размер шрифта, px">
+      </div>
+    </div>
+
+    <div class="frame v" id="frame">
+      <video id="vid" playsinline preload="metadata"></video>
+      <div class="label" id="frameLabel">КАДР 1080 × 1920</div>
+      <div class="drop" aria-hidden="true">Отпустите, чтобы подложить видео</div>
+      <div class="safe" aria-hidden="true"></div>
+      <div class="reels" aria-hidden="true">зона интерфейса Reels · примерно</div>
+      <div class="sub" id="sub"></div>
+    </div>
+
+    <div class="pctrl">
+      <button class="play" id="btnPlay" type="button" aria-label="Воспроизвести">
+        <svg id="icoPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+      </button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Позиция">
+      <span class="ptime" id="ptime">00:00,0 / 00:00,0</span>
+    </div>
+    <div class="pextra">
+      <div class="pos"><label for="posY">Отступ снизу</label><input type="range" id="posY" min="0" max="45" value="4"><span id="posVal">4%</span></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span id="scaleNote">Arial 40 · масштаб —</span>
+        <button class="linkbtn" id="btnVideo" type="button">Подложить видео</button>
+        <button class="linkbtn" id="btnNoVideo" type="button" hidden>Убрать</button>
+        <input type="file" id="fileVideo" accept="video/*" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="col col-right">
+    <div class="bhead">
+      <span class="step" id="bTitle">03 · Блоки</span>
+      <span class="badge" id="badge">Таймкоды обновлены</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabBlocks" aria-selected="true">Блоки</button>
+      <button type="button" role="tab" id="tabSrt" aria-selected="false">Код SRT</button>
+    </div>
+    <div class="list" id="list"></div>
+    <textarea class="srt" id="srtArea" spellcheck="false" hidden aria-label="Код SRT"></textarea>
+    <div class="tips">
+      <span><b>Enter</b> внутри блока — перенос строки</span>
+      <span><b>Пустая строка</b> — разрезать блок на два</span>
+      <span><b>Backspace</b> в начале блока — склеить с предыдущим</span>
+      <span>Таймкоды пересчитываются сами, после паузы 1,5 с</span>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const GAP_MS = 100;
+const STORE = 'usub.v1';
+const TC_RE = /^\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}/;
+const SENT_END = /[.!?…]["»”')\]]*$/;
+const SOFT_END = /[,;:—–]["»”')\]]*$/;
+
+// Short words that should not hang at the end of a line (RU / TJ / EN)
+const HANG = new Set(('в во на с со к ко у о об обо от ото до по из изо за под подо над надо при про без безо для через и а но да или либо ни не же ли бы что как чем то ' +
+  'ва дар аз ба бо то ки ё ҳам бе барои сӯи назди пеш баъд' +
+  ' a an the of to in on at for and or but with by from as').split(/\s+/));
+
+// ---------- state ----------
+const S = Object.assign({
+  mode:'chars', limChars:80, limWords:3, perBlock:1, spc:0.07, start:'00:00:00,000',
+  smart:true, upper:false, aspect:'v', fontPreset:'custom', fontSize:40, posY:4,
+  theme:'dark', src:'', blocks:[]
+}, migrate(load()));
+let blocks = Array.isArray(S.blocks) ? S.blocks.slice() : [];
+let timings = [];
+let tab = 'blocks';
+let t = 0, playing = false, lastTs = 0, hasVideo = false, videoUrl = null;
+let normTimer = null, srtTimer = null, saveTimer = null;
+
+// New defaults (v2): 80 chars, 1 line, 4% bottom, font 40. Older saved settings are reset once, text is kept.
+function migrate(o){
+  if (o && o.defaultsV !== 2){
+    Object.assign(o, { mode:'chars', limChars:80, perBlock:1, posY:4, fontPreset:'custom', fontSize:40 });
+  }
+  return Object.assign(o || {}, { defaultsV:2 });
+}
+function load(){ try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch(e){ return {}; } }
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    S.blocks = blocks; S.src = $('src').value;
+    try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){}
+  }, 300);
+}
+
+// ---------- time ----------
+function parseTime(str){
+  const s = String(str || '').trim().replace(',', '.');
+  if (!s) return 0;
+  const p = s.split(':').map(x => parseFloat(x) || 0);
+  let sec = 0;
+  for (const v of p) sec = sec * 60 + v;
+  return Math.max(0, Math.round(sec * 1000));
+}
+function fmt(ms){
+  ms = Math.max(0, Math.round(ms));
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000),
+        s = Math.floor(ms % 60000 / 1000), r = ms % 1000;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(r).padStart(3,'0')}`;
+}
+function fmtShort(sec){
+  sec = Math.max(0, sec);
+  const m = Math.floor(sec / 60), s = sec - m * 60;
+  return `${String(m).padStart(2,'0')}:${s.toFixed(1).padStart(4,'0').replace('.', ',')}`;
+}
+
+// ---------- smart split ----------
+function tokenize(text){
+  const raw = text.split(' ').filter(Boolean);
+  const out = [];
+  for (const w of raw){
+    if (out.length && /^[—–\-.,!?:;…»”)\]]+$/.test(w)) out[out.length - 1] += ' ' + w;   // dash/punct sticks to the previous word
+    else out.push(w);
+  }
+  // opening quotes/brackets standing alone stick to the next word
+  for (let i = out.length - 2; i >= 0; i--) if (/^[«“„(\[]+$/.test(out[i])) { out[i] += out[i + 1]; out.splice(i + 1, 1); }
+  return out;
+}
+function isHanging(w){
+  const c = w.toLowerCase().replace(/^[«“„(\["']+/, '');
+  return HANG.has(c);
+}
+function splitLines(words, limit, byWords, smart){
+  const size = arr => byWords ? arr.length : arr.join(' ').length;
+  const lines = []; let cur = [];
+  const flush = () => { if (cur.length){ lines.push(cur.join(' ')); cur = []; } };
+  for (const w of words){
+    if (cur.length && size([...cur, w]) > limit){
+      const carry = [];
+      if (smart) while (cur.length > 1 && isHanging(cur[cur.length - 1])) carry.unshift(cur.pop());
+      flush();
+      cur = [...carry, w];
+    } else cur.push(w);
+    if (smart){
+      if (SENT_END.test(w)) flush();
+      else if (SOFT_END.test(w) && size(cur) > limit * 0.75) flush();
+    }
+  }
+  flush();
+  return lines;
+}
+// Even out the lines of one block ("прошёл первый / снегопад." → "прошёл / первый снегопад.")
+function balance(lines, limit, byWords){
+  if (lines.length < 2) return lines;
+  for (let i = 0; i < lines.length - 1; i++) if (SENT_END.test(lines[i]) || SOFT_END.test(lines[i])) return lines;  // intentional breaks stay
+  const words = tokenize(lines.join(' '));
+  const size = arr => byWords ? arr.length : arr.join(' ').length;
+  const fill = W => {
+    const res = []; let cur = [];
+    for (const w of words){
+      if (cur.length && size([...cur, w]) > W){
+        const carry = [];
+        while (cur.length > 1 && isHanging(cur[cur.length - 1])) carry.unshift(cur.pop());
+        res.push(cur); cur = [...carry, w];
+      } else cur.push(w);
+    }
+    if (cur.length) res.push(cur);
+    return res;
+  };
+  let lo = byWords ? 1 : Math.max(...words.map(w => w.length)), hi = limit;
+  let best = null;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1, r = fill(mid);
+    if (r.length <= lines.length && r.every(l => size(l) <= limit)){ best = r; hi = mid - 1; } else lo = mid + 1;
+  }
+  return best && best.length === lines.length ? best.map(l => l.join(' ')) : lines;
+}
+function groupBlocks(lines, per, smart, limit, byWords){
+  const out = []; let cur = [];
+  const push = () => { if (cur.length){ out.push((smart ? balance(cur, limit, byWords) : cur).join('\n')); cur = []; } };
+  for (const l of lines){
+    cur.push(l);
+    if (cur.length >= per || (smart && SENT_END.test(l))) push();
+  }
+  push();
+  return out;
+}
+
+// ---------- timing / srt ----------
+function clean(b){ return String(b).split('\n').map(l => l.trim()).filter(Boolean).join('\n'); }
+function durMs(text){
+  const n = text.replace(/\n/g, '').length;
+  if (n < 5) return 1000;
+  return Math.round(Math.max(1.2, n * (S.spc || 0.07)) * 1000);
+}
+function retime(){
+  let cur = parseTime(S.start);
+  timings = blocks.map(b => {
+    const c = clean(b);
+    if (!c) return null;
+    const d = durMs(c);
+    const r = { s: cur, e: cur + d };
+    cur += d + GAP_MS;
+    return r;
+  });
+}
+function totalEndSec(){
+  for (let i = timings.length - 1; i >= 0; i--) if (timings[i]) return timings[i].e / 1000;
+  return parseTime(S.start) / 1000;
+}
+function buildSRT(crlf){
+  let out = '', n = 0;
+  blocks.forEach((b, i) => {
+    const c = clean(b), tm = timings[i];
+    if (!c || !tm) return;
+    n++;
+    out += `${n}\n${fmt(tm.s)} --> ${fmt(tm.e)}\n${c}\n\n`;
+  });
+  return crlf ? out.replace(/\n/g, '\r\n') : out;
+}
+function extractBlocks(text){
+  const chunks = text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n\s*/);
+  const res = [];
+  for (const ch of chunks){
+    let lines = ch.split('\n');
+    if (lines.length > 1 && /^\s*\d+\s*$/.test(lines[0]) && TC_RE.test(lines[1])) lines = lines.slice(1);   // index line only before a timecode
+    lines = lines.filter(l => !TC_RE.test(l));
+    const c = clean(lines.join('\n'));
+    if (c) res.push(c);
+  }
+  return res;
+}
+
+// ---------- width check (does a line fit the frame at the chosen size?) ----------
+const measureCtx = document.createElement('canvas').getContext('2d');
+function seqW(){ return S.aspect === 'v' ? 1080 : 1920; }
+function fontPx(){ return S.fontPreset === 'premiere' ? 48 : (Number(S.fontSize) || 40); }
+function tooWide(text){
+  measureCtx.font = `${fontPx()}px Arial, Helvetica, sans-serif`;
+  const max = seqW() * 0.9;
+  return text.split('\n').some(l => measureCtx.measureText(l.trim()).width > max);
+}
+
+// ---------- blocks view ----------
+const list = $('list');
+function renderCards(focusIdx, caret){
+  list.innerHTML = '';
+  if (!blocks.length){
+    list.innerHTML = '<div class="empty">Здесь появятся блоки субтитров.<br>Вставьте текст слева и нажмите «Сгенерировать».</div>';
+    updateTitle(); return;
+  }
+  blocks.forEach((txt, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const ta = document.createElement('textarea');
+    ta.className = 'bt'; ta.rows = 1; ta.spellcheck = false; ta.value = txt;
+    ta.setAttribute('aria-label', 'Текст блока');
+    ta.addEventListener('input', () => onCardInput(i, ta));
+    ta.addEventListener('keydown', e => onCardKey(e, i, ta));
+    ta.addEventListener('focus', () => seekToBlock(i));
+    ta.addEventListener('blur', () => scheduleNormalize(200));
+    card.addEventListener('mousedown', e => { if (e.target === card || e.target === meta || meta.contains(e.target)) { e.preventDefault(); ta.focus(); } });
+    card.append(meta, ta);
+    list.append(card);
+  });
+  updateMeta();
+  list.querySelectorAll('textarea.bt').forEach(autosize);
+  if (focusIdx != null){
+    const ta = list.querySelectorAll('textarea.bt')[focusIdx];
+    if (ta){ ta.focus({ preventScroll:false }); ta.setSelectionRange(caret, caret); }
+  }
+}
+function autosize(ta){ ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function updateMeta(){
+  const cards = list.querySelectorAll('.card');
+  let n = 0;
+  const act = activeIndex();
+  cards.forEach((card, i) => {
+    const tm = timings[i], c = clean(blocks[i] || '');
+    const meta = card.firstChild;
+    if (!tm){ meta.innerHTML = '<span class="n">новый блок</span><span>пусто — допишите текст</span>'; }
+    else {
+      n++;
+      const warn = tooWide(c) ? '<span class="warn">шире кадра</span>' : '';
+      meta.innerHTML = `<span class="n">${n}</span><span>${fmt(tm.s)} → ${fmt(tm.e)}</span><span>· ${((tm.e - tm.s) / 1000).toFixed(2).replace('.', ',')} с</span>${warn}`;
+    }
+    card.classList.toggle('active', i === act);
+  });
+  updateTitle();
+}
+function updateTitle(){
+  const n = timings.filter(Boolean).length;
+  $('bTitle').textContent = n ? `03 · Блоки · ${n} · ${fmtShort(totalEndSec())}` : '03 · Блоки';
+}
+function onCardInput(i, ta){
+  blocks[i] = ta.value;
+  autosize(ta);
+  retime(); updateMeta(); updatePreview();
+  scheduleNormalize(1500);
+  save();
+}
+function onCardKey(e, i, ta){
+  if (e.key === 'Backspace' && i > 0 && ta.selectionStart === 0 && ta.selectionEnd === 0){
+    e.preventDefault();
+    const prev = blocks[i - 1].replace(/\s+$/, '');
+    const curr = blocks[i];
+    blocks[i - 1] = curr.trim() ? prev + '\n' + curr : prev;
+    blocks.splice(i, 1);
+    retime(); renderCards(i - 1, prev.length + (curr.trim() ? 1 : 0)); updatePreview(); flash(); save();
+  }
+}
+function scheduleNormalize(ms){ clearTimeout(normTimer); normTimer = setTimeout(normalize, ms); }
+function splitPieces(text){
+  const re = /\n[ \t]*\n\s*/g, out = [];
+  let last = 0, m;
+  while ((m = re.exec(text))){ out.push({ t: text.slice(last, m.index), start: last }); last = m.index + m[0].length; }
+  out.push({ t: text.slice(last), start: last });
+  return out;
+}
+function normalize(){
+  clearTimeout(normTimer);
+  const tas = [...list.querySelectorAll('textarea.bt')];
+  const ae = document.activeElement;
+  const fi = tas.indexOf(ae), fc = fi >= 0 ? ae.selectionStart : 0;
+  const nb = []; let nfi = null, nfc = 0, changed = false;
+  blocks.forEach((txt, i) => {
+    const pieces = splitPieces(txt);
+    let target = null;
+    if (i === fi){
+      for (const p of pieces){ if (fc >= p.start && fc <= p.start + p.t.length){ target = p; break; } }
+      if (!target) target = pieces[pieces.length - 1];
+    }
+    const kept = pieces.filter(p => p.t.trim() !== '' || p === target);
+    if (kept.length !== 1 || kept[0].t !== txt) changed = true;
+    kept.forEach(p => {
+      if (p === target){ nfi = nb.length; nfc = Math.max(0, Math.min(p.t.length, fc - p.start)); }
+      nb.push(p.t);
+    });
+  });
+  if (!changed) return;
+  blocks = nb;
+  retime(); renderCards(fi >= 0 ? nfi : null, nfc); updatePreview(); flash(); save();
+}
+
+// ---------- SRT view ----------
+const srtArea = $('srtArea');
+function metaMask(lines){
+  return lines.map((l, i) => TC_RE.test(l) || (/^\s*\d+\s*$/.test(l) && i + 1 < lines.length && TC_RE.test(lines[i + 1])));
+}
+function textCountBefore(value, caret){
+  const lines = value.split('\n'), mask = metaMask(lines);
+  let pos = 0, n = 0;
+  for (let i = 0; i < lines.length; i++){
+    const L = lines[i], end = pos + L.length;
+    if (!mask[i] && caret > pos) n += L.slice(0, Math.min(L.length, caret - pos)).replace(/\s/g, '').length;
+    if (caret <= end) break;
+    pos = end + 1;
+  }
+  return n;
+}
+function posForCount(value, n){
+  const lines = value.split('\n'), mask = metaMask(lines);
+  let pos = 0, first = -1;
+  for (let i = 0; i < lines.length; i++){
+    const L = lines[i];
+    if (!mask[i]){
+      if (first < 0 && L.trim()) first = pos;
+      if (n === 0 && L.trim()) return pos;
+      for (let j = 0; j < L.length; j++){
+        if (/\s/.test(L[j])) continue;
+        n--;
+        if (n === 0) return pos + j + 1;
+      }
+    }
+    pos += L.length + 1;
+  }
+  return value.length;
+}
+function applySrtEdit(){
+  clearTimeout(srtTimer);
+  const focused = document.activeElement === srtArea;
+  const caret = srtArea.selectionStart, top = srtArea.scrollTop;
+  const n = textCountBefore(srtArea.value, caret);
+  blocks = extractBlocks(srtArea.value);
+  retime();
+  srtArea.value = buildSRT(false);
+  if (focused){ const p = posForCount(srtArea.value, n); srtArea.setSelectionRange(p, p); }
+  srtArea.scrollTop = top;
+  updateTitle(); updatePreview(); flash(); save();
+}
+srtArea.addEventListener('input', () => { clearTimeout(srtTimer); srtTimer = setTimeout(applySrtEdit, 1500); });
+
+function setTab(which){
+  if (which === tab) return;
+  if (tab === 'srt') applySrtEdit(); else normalize();
+  tab = which;
+  $('tabBlocks').setAttribute('aria-selected', which === 'blocks');
+  $('tabSrt').setAttribute('aria-selected', which === 'srt');
+  list.hidden = which !== 'blocks';
+  srtArea.hidden = which !== 'srt';
+  renderOutput();
+}
+function renderOutput(){
+  if (tab === 'blocks') renderCards();
+  else { srtArea.value = buildSRT(false); updateTitle(); }
+}
+function refreshTimesOnly(){
+  retime();
+  if (tab === 'blocks') updateMeta();
+  else if (document.activeElement !== srtArea){ srtArea.value = buildSRT(false); updateTitle(); }
+  updatePreview(); save();
+}
+
+// ---------- generate ----------
+function generate(){
+  const raw = $('src').value;
+  if (!raw.trim()){ toast('Сначала вставьте текст'); $('src').focus(); return; }
+  const limit = Math.max(1, parseInt($('limit').value) || (S.mode === 'words' ? 3 : 80));
+  const per = Math.max(1, parseInt($('perBlock').value) || 1);
+  const byWords = S.mode === 'words';
+  const paragraphs = raw.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/);
+  blocks = [];
+  for (let p of paragraphs){
+    p = p.replace(/\s+/g, ' ').trim();
+    if (!p) continue;
+    if (S.upper) p = p.toLocaleUpperCase('ru');
+    blocks.push(...groupBlocks(splitLines(tokenize(p), limit, byWords, S.smart), per, S.smart, limit, byWords));
+  }
+  retime();
+  t = parseTime(S.start) / 1000;
+  renderOutput(); updatePreview(); save();
+  toast(`Готово: ${timings.filter(Boolean).length} блок(ов)`);
+}
+
+// ---------- preview ----------
+const frame = $('frame'), sub = $('sub'), vid = $('vid'), scrub = $('scrub');
+function activeIndex(){
+  const ms = t * 1000;
+  for (let i = 0; i < timings.length; i++){ const tm = timings[i]; if (tm && ms >= tm.s && ms < tm.e) return i; }
+  return -1;
+}
+function maxT(){ return Math.max(totalEndSec(), hasVideo && isFinite(vid.duration) ? vid.duration : 0, 1); }
+function layoutPreview(){
+  const k = frame.clientWidth / seqW();
+  sub.style.fontSize = (fontPx() * k) + 'px';
+  sub.style.textShadow = `0 ${Math.max(1, 2 * k)}px ${Math.max(1, 4 * k)}px rgba(0,0,0,.85)`;
+  sub.style.bottom = S.posY + '%';
+  $('scaleNote').textContent = `Arial ${fontPx()} · масштаб ${Math.round(k * 100)}%`;
+}
+let lastActive = -2;
+function updatePreview(){
+  const i = activeIndex();
+  sub.textContent = i >= 0 ? clean(blocks[i]) : '';
+  scrub.value = Math.round(t / maxT() * 1000);
+  $('ptime').textContent = `${fmtShort(t)} / ${fmtShort(maxT())}`;
+  if (i !== lastActive){
+    lastActive = i;
+    if (tab === 'blocks'){
+      list.querySelectorAll('.card').forEach((c, j) => c.classList.toggle('active', j === i));
+      if (playing && i >= 0){ const c = list.children[i]; if (c) c.scrollIntoView({ block:'nearest', behavior:'smooth' }); }
+    }
+  }
+}
+function seekToBlock(i){
+  const tm = timings[i];
+  if (!tm) return;
+  if (playing) stop();
+  t = tm.s / 1000 + 0.001;
+  if (hasVideo) vid.currentTime = Math.min(t, vid.duration || t);
+  updatePreview();
+}
+function setPlayIcon(){
+  $('icoPlay').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+  $('btnPlay').setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
+}
+function play(){
+  if (!timings.some(Boolean) && !hasVideo) return toast('Нет блоков для просмотра');
+  if (t >= maxT() - 0.05) t = hasVideo ? 0 : parseTime(S.start) / 1000;
+  playing = true; setPlayIcon();
+  if (hasVideo){ vid.currentTime = t; vid.play().catch(() => {}); }
+  lastTs = performance.now();
+  requestAnimationFrame(tick);
+}
+function stop(){ playing = false; setPlayIcon(); if (hasVideo) vid.pause(); }
+function tick(ts){
+  if (!playing) return;
+  if (hasVideo){ t = vid.currentTime; if (vid.ended){ stop(); } }
+  else { t += (ts - lastTs) / 1000; lastTs = ts; if (t >= maxT()){ t = maxT(); stop(); } }
+  updatePreview();
+  if (playing) requestAnimationFrame(tick);
+}
+scrub.addEventListener('input', () => {
+  t = scrub.value / 1000 * maxT();
+  if (hasVideo) vid.currentTime = t;
+  lastTs = performance.now();
+  updatePreview();
+});
+$('btnPlay').addEventListener('click', () => playing ? stop() : play());
+new ResizeObserver(layoutPreview).observe(frame);
+
+function setAspect(a){
+  S.aspect = a;
+  frame.classList.toggle('v', a === 'v'); frame.classList.toggle('h', a === 'h');
+  $('aspV').setAttribute('aria-pressed', a === 'v'); $('aspH').setAttribute('aria-pressed', a === 'h');
+  $('frameLabel').innerHTML = (a === 'v' ? 'КАДР 1080 × 1920' : 'КАДР 1920 × 1080') + '<br><span style="font-size:11px;opacity:.8">перетащите видео сюда</span>';
+  layoutPreview(); if (tab === 'blocks') updateMeta(); save();
+}
+$('aspV').addEventListener('click', () => setAspect('v'));
+$('aspH').addEventListener('click', () => setAspect('h'));
+$('fontPreset').addEventListener('change', e => {
+  S.fontPreset = e.target.value; $('fontSize').hidden = S.fontPreset !== 'custom';
+  layoutPreview(); if (tab === 'blocks') updateMeta(); save();
+});
+$('fontSize').addEventListener('input', e => { S.fontSize = Number(e.target.value) || 40; layoutPreview(); if (tab === 'blocks') updateMeta(); save(); });
+$('posY').addEventListener('input', e => { S.posY = Number(e.target.value); $('posVal').textContent = S.posY + '%'; layoutPreview(); save(); });
+
+$('btnVideo').addEventListener('click', () => $('fileVideo').click());
+function loadVideo(f){
+  if (!f) return;
+  if (!(f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi|ogv)$/i.test(f.name))) return toast('Это не видеофайл');
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(f);
+  vid.src = videoUrl; hasVideo = true;
+  frame.classList.add('has-video');
+  $('btnNoVideo').hidden = false;
+  vid.addEventListener('loadedmetadata', () => {
+    if (vid.videoWidth && vid.videoHeight) setAspect(vid.videoHeight > vid.videoWidth ? 'v' : 'h');
+    vid.currentTime = Math.min(t, vid.duration || 0); updatePreview();
+  }, { once:true });
+  vid.addEventListener('error', () => toast('Браузер не может воспроизвести этот формат'), { once:true });
+  toast('Видео: ' + f.name);
+}
+$('fileVideo').addEventListener('change', e => { loadVideo(e.target.files[0]); e.target.value = ''; });
+
+// drag & drop video onto the frame
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+let dragDepth = 0;
+frame.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; frame.classList.add('dragover'); });
+frame.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+frame.addEventListener('dragleave', () => { if (--dragDepth <= 0){ dragDepth = 0; frame.classList.remove('dragover'); } });
+frame.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; frame.classList.remove('dragover');
+  if (playing) stop();
+  loadVideo([...e.dataTransfer.files].find(f => f.type.startsWith('video/')) || e.dataTransfer.files[0]);
+});
+// a file dropped outside the frame should not open in the browser tab
+['dragover','drop'].forEach(ev => document.addEventListener(ev, e => { if (hasFiles(e) && !frame.contains(e.target)) e.preventDefault(); }));
+$('btnNoVideo').addEventListener('click', () => {
+  stop(); vid.removeAttribute('src'); vid.load();
+  if (videoUrl) URL.revokeObjectURL(videoUrl); videoUrl = null; hasVideo = false;
+  frame.classList.remove('has-video'); $('btnNoVideo').hidden = true; updatePreview();
+});
+
+// ---------- settings ----------
+function setMode(m){
+  if (m === S.mode) return;
+  const v = parseInt($('limit').value);
+  if (S.mode === 'chars') S.limChars = v || 80; else S.limWords = v || 3;
+  S.mode = m;
+  $('limit').value = m === 'chars' ? S.limChars : S.limWords;
+  $('limitLabel').textContent = m === 'chars' ? 'Макс. символов в строке' : 'Макс. слов в строке';
+  $('modeChars').setAttribute('aria-pressed', m === 'chars');
+  $('modeWords').setAttribute('aria-pressed', m === 'words');
+  save();
+}
+$('modeChars').addEventListener('click', () => setMode('chars'));
+$('modeWords').addEventListener('click', () => setMode('words'));
+$('limit').addEventListener('input', e => { const v = parseInt(e.target.value); if (v){ if (S.mode === 'chars') S.limChars = v; else S.limWords = v; save(); } });
+$('perBlock').addEventListener('input', e => { S.perBlock = parseInt(e.target.value) || 1; save(); });
+$('spc').addEventListener('input', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0){ S.spc = v; refreshTimesOnly(); } });
+$('startTc').addEventListener('input', e => { S.start = e.target.value; refreshTimesOnly(); });
+$('smart').addEventListener('change', e => { S.smart = e.target.checked; save(); });
+$('upper').addEventListener('change', e => {
+  S.upper = e.target.checked;
+  if (S.upper && blocks.length){ blocks = blocks.map(b => b.toLocaleUpperCase('ru')); retime(); renderOutput(); updatePreview(); }
+  save();
+});
+
+// ---------- source ----------
+const src = $('src');
+function updateStats(){
+  const v = src.value.trim();
+  $('stChars').textContent = `Символов: ${v.length}`;
+  $('stWords').textContent = `Слов: ${v ? v.split(/\s+/).length : 0}`;
+}
+src.addEventListener('input', () => { updateStats(); save(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); generate(); }
+});
+$('btnGen').addEventListener('click', generate);
+
+// ---------- actions ----------
+$('tabBlocks').addEventListener('click', () => setTab('blocks'));
+$('tabSrt').addEventListener('click', () => setTab('srt'));
+$('btnRetime').addEventListener('click', () => {
+  if (tab === 'srt') applySrtEdit();
+  else { normalize(); retime(); renderCards(); updatePreview(); flash(); save(); }
+});
+function currentSRT(){
+  if (tab === 'srt') applySrtEdit(); else normalize();
+  retime();
+  return buildSRT(false);
+}
+$('btnCopy').addEventListener('click', async () => {
+  const s = currentSRT();
+  if (!s.trim()) return toast('Нет данных для копирования');
+  try { await navigator.clipboard.writeText(s); toast('SRT скопирован'); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = s; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('SRT скопирован'); }
+});
+$('btnDownload').addEventListener('click', () => {
+  currentSRT();
+  const s = buildSRT(true);
+  if (!s.trim()) return toast('Нет данных для скачивания');
+  const blob = new Blob(['﻿' + s], { type:'application/x-subrip;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `uSub_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.srt`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// ---------- theme ----------
+const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+const MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+function applyTheme(){
+  document.documentElement.dataset.theme = S.theme;
+  $('icoTheme').innerHTML = S.theme === 'dark' ? SUN : MOON;
+}
+$('btnTheme').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); });
+
+// ---------- feedback ----------
+let badgeTimer, toastTimer;
+function flash(){ const b = $('badge'); b.classList.add('on'); clearTimeout(badgeTimer); badgeTimer = setTimeout(() => b.classList.remove('on'), 1800); }
+function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
+
+// ---------- init ----------
+applyTheme();
+src.value = S.src || '';
+updateStats();
+$('limit').value = S.mode === 'chars' ? S.limChars : S.limWords;
+$('limitLabel').textContent = S.mode === 'chars' ? 'Макс. символов в строке' : 'Макс. слов в строке';
+$('modeChars').setAttribute('aria-pressed', S.mode === 'chars');
+$('modeWords').setAttribute('aria-pressed', S.mode === 'words');
+$('perBlock').value = S.perBlock; $('spc').value = S.spc; $('startTc').value = S.start;
+$('smart').checked = S.smart; $('upper').checked = S.upper;
+$('fontPreset').value = S.fontPreset; $('fontSize').value = S.fontSize; $('fontSize').hidden = S.fontPreset !== 'custom';
+$('posY').value = S.posY; $('posVal').textContent = S.posY + '%';
+setAspect(S.aspect);
+retime();
+t = parseTime(S.start) / 1000 + 0.001;
+renderOutput(); updatePreview(); setPlayIcon();
+})();
+</script>
+</body>
+</html>
