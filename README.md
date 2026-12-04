@@ -1,6 +1,6 @@
 # ustokhona.github.io
 
-Сайт креативной студии **uMarz** — программы и плагины: Viro, Qalam, Jilo, Oddi, Hisob, Anjom.
+Сайт креативной студии **uMarz** — программы и плагины: Viro, Qalam, Jilo, Oddi, Hisob, Anjom, uSub.
 
 Anjom — планировщик съёмок команды: https://ustokhona.github.io/anjom/ (своя авторизация, ссылка не шифруется).
 

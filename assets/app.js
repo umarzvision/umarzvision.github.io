@@ -184,6 +184,43 @@ const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
   if (reduce) fields.forEach(f => f.classList.add('on'));
 })();
 
+/* ---------- uSub: текст режется на субтитры ---------- */
+(() => {
+  const box = $('.u-dm'); if (!box) return;
+  const alive = watch(box);
+  const sets = [
+    ['Сегодня мы покажем,', 'как работает новый цех —', 'от сырья до упаковки.'],
+    ['Каждое утро здесь', 'начинается с проверки станков', 'и короткой планёрки.'],
+    ['За смену бригада', 'выпускает тысячу изделий', 'и каждое проверяют вручную.'],
+  ];
+  const tcs = [['00:00:01,200', '00:00:03,100'], ['00:00:03,100', '00:00:05,400'], ['00:00:05,400', '00:00:07,800']];
+  const pos = [[4, 30], [31, 62], [63, 96]];
+  const txt = $('#uTxt'), items = $$('.u-it', box), segs = $$('.u-segs b', box), ph = $('#uPh'), tc = $('#uTc');
+  // волна
+  let d = 'M0 20'; for (let x = 0; x <= 400; x += 4) { const a = (Math.sin(x * .11) * .5 + Math.sin(x * .037) * .5 + 1) * 8 + 3 * ((x * 7919) % 5) / 5; d += `L${x} ${20 - a}`; }
+  for (let x = 400; x >= 0; x -= 4) { const a = (Math.sin(x * .11) * .5 + Math.sin(x * .037) * .5 + 1) * 8 + 3 * ((x * 7919) % 5) / 5; d += `L${x} ${20 + a}`; }
+  $('#uWave').setAttribute('d', d + 'Z');
+  let set = 0, step = 0;
+  const load = () => {
+    const p = sets[set % sets.length];
+    txt.innerHTML = p.map((t, k) => `<span data-i="${k}">${t}</span>`).join(' ');
+    items.forEach((it, k) => { it.querySelector('b').textContent = p[k]; it.classList.remove('in', 'cur'); });
+    segs.forEach(s => s.classList.remove('on')); ph.style.transition = 'none'; ph.style.left = '4%'; ph.offsetWidth; ph.style.transition = '';
+  };
+  load();
+  if (reduce) { items.forEach(i => i.classList.add('in')); return; }
+  setInterval(() => {
+    if (!alive()) return;
+    if (step < 3) {
+      const k = step++;
+      $$('span', txt).forEach(s => s.classList.toggle('on', +s.dataset.i === k));
+      items.forEach((it, n) => { if (n === k) it.classList.add('in'); it.classList.toggle('cur', n === k); });
+      segs.forEach((s, n) => s.classList.toggle('on', n === k));
+      ph.style.left = pos[k][1] + '%'; tc.textContent = tcs[k][1];
+    } else if (step++ > 4) { step = 0; set++; load(); }
+  }, 1100);
+})();
+
 /* ---------- Hisob: новые траты ---------- */
 (() => {
   const rows = $('#hRows'), sum = $('#hSum'); if (!rows) return;
