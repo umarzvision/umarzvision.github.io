@@ -1,4 +1,4 @@
-/* Ustokhona — анимации и вход */
+/* uMarz — анимации и вход */
 (() => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -157,9 +157,9 @@ const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
   const box = $('.a-dm'); if (!box) return;
   const alive = watch(box);
   const list = [
-    { d: 5, sum: '<span data-k="fmt">Дежурка</span>, <span data-k="cl">Авесто</span>. Снимаем <span data-k="t">в субботу в 11:00</span>, <span data-k="ad">Кохи Навруз</span>, контакт Малика', t: '11:00', day: 'Шб', fmt: 'Дежурный по городу', ad: 'Кохи Навруз' },
-    { d: 1, sum: '<span data-k="fmt">Made in Tajikistan</span> — ковровая фабрика. <span data-k="t">Вторник, 09:30</span>, <span data-k="ad">Хуҷанд, Ленин 12</span>', t: '09:30', day: 'Сш', fmt: 'Made in Tajikistan', ad: 'Хуҷанд, Ленин 12' },
-    { d: 3, sum: '<span data-k="fmt">Интервью</span> с директором, <span data-k="cl">ЗетМобайл</span>. <span data-k="t">Четверг 15:00</span>, <span data-k="ad">Айнӣ 50/2</span>', t: '15:00', day: 'Пш', fmt: 'Интервью', ad: 'Айнӣ 50/2' },
+    { d: 5, sum: '<span data-k="fmt">Репортаж</span> о новом парке. Снимаем <span data-k="t">в субботу в 11:00</span>, <span data-k="ad">проспект Рудаки</span>, контакт — пресс-служба', t: '11:00', day: 'Шб', fmt: 'Репортаж', ad: 'проспект Рудаки' },
+    { d: 1, sum: '<span data-k="fmt">Интервью</span> для подкаста. <span data-k="t">Вторник, 09:30</span>, <span data-k="ad">наша студия</span>, гость подтвердил', t: '09:30', day: 'Сш', fmt: 'Интервью', ad: 'Наша студия' },
+    { d: 3, sum: '<span data-k="fmt">Спецрепортаж</span> с производства. <span data-k="t">Четверг, 15:00</span>, <span data-k="ad">промзона, цех №2</span>, нужен дрон', t: '15:00', day: 'Пш', fmt: 'Спецрепортаж', ad: 'Промзона, цех №2' },
   ];
   const sum = $('#aSum'), ph = $('#aPh'), days = $$('.a-day', box), fields = $$('.a-f', box);
   const order = ['fmt', 't', 'ad'];

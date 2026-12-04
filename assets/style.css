@@ -1,4 +1,4 @@
-/* Ustokhona — лендинг программ студии */
+/* uMarz — лендинг программ студии */
 :root{
   --bg:#0B0B0E;--bg2:#111115;--card:#15151A;--card2:#1C1C22;--card3:#24242B;
   --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
@@ -298,8 +298,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .a-main{flex:1;display:grid;grid-template-columns:1fr 28px 1fr;gap:10px;align-items:stretch;min-height:150px}
 .a-sum{border-radius:12px;background:#15151A;border:1px solid var(--line);padding:14px}
 .a-sum-h,.a-day em{font-family:var(--fm);font-size:11px;color:var(--t3)}
-.a-sum p{margin-top:8px;font-family:var(--fm);font-size:12.5px;line-height:1.6;color:var(--t2)}
-.a-sum p span{border-radius:4px;padding:0 2px;transition:background .3s,color .3s}
+.a-sum p{margin-top:8px;font-family:var(--f);font-size:14px;line-height:1.55;color:var(--t2);letter-spacing:-.01em}
+.a-sum p span{border-radius:5px;padding:1px 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .3s,color .3s}
 .a-sum p span.on{background:rgba(242,92,25,.22);color:#fff}
 .a-arrow{display:grid;place-items:center;color:var(--acc)}
 .a-arrow svg,.a-crew svg,.a-ad svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
