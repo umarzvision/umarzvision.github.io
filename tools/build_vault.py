@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Собирает data/vault.json — зашифрованный раздел загрузок сайта Ustokhona.
+"""Собирает data/vault.json — зашифрованный раздел загрузок сайта uMarz (umarzvision.github.io).
 
 Логины и пароли лежат в отдельном ПРИВАТНОМ файле users.json (не в этом репозитории):
     {"users": [{"login": "firuz", "password": "...", "note": "кто это"}]}
 
 Использование:
-    python3 tools/build_vault.py --users ../site-access/users.json [--oddi Oddi.html]
+    python3 tools/build_vault.py --users ../site-access/users.json [--oddi uVoz.html]
     python3 tools/build_vault.py --users ../site-access/users.json --add ali     # добавить человека
     python3 tools/build_vault.py --users ../site-access/users.json --remove ali  # убрать человека
 
@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives import hashes
 ITER = 310_000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "vault.json")
-OWNER = "ustokhona"
+OWNER = "umarzvision"
 WORDS = ["kino", "kadr", "zvuk", "svet", "montaj", "rakurs", "titr", "plan", "dubl", "fokus",
          "obekt", "ramka", "klip", "tsvet", "efir", "syuzhet", "stend", "kamera", "pult", "fon"]
 
@@ -31,11 +31,11 @@ def gen_password():
 
 
 def user_id(login):
-    return hashlib.sha256(("ustokhona|" + login.strip().lower()).encode()).hexdigest()
+    return hashlib.sha256(("umarz|" + login.strip().lower()).encode()).hexdigest()   # тот же префикс — в assets/app.js
 
 
 def gh(url):
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "ustokhona-site"})
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "umarz-site"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -50,26 +50,27 @@ def latest(repo):
         return {"version": "", "files": []}
 
 
-def viro_manifest():
-    url = f"https://raw.githubusercontent.com/{OWNER}/viro/main/latest.json"
+def ubur_manifest():
+    url = f"https://raw.githubusercontent.com/{OWNER}/ubur/main/latest.json"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ustokhona-site"}), timeout=30) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "umarz-site"}), timeout=30) as r:
             m = json.load(r)
     except Exception as e:
-        print(f"  ! viro: манифест не скачался ({e})", file=sys.stderr)
-        m = {"version": "", "setup": f"https://github.com/{OWNER}/viro/raw/main/Viro_Setup.exe",
-             "dmg": f"https://github.com/{OWNER}/viro/raw/main/Viro.dmg"}
+        print(f"  ! ubur: манифест не скачался ({e})", file=sys.stderr)
+        m = {"version": "", "setup": f"https://github.com/{OWNER}/ubur/raw/main/uBur_Setup.exe",
+             "dmg": f"https://github.com/{OWNER}/ubur/raw/main/uBur.dmg"}
     return url, {k: m.get(k) for k in ("version", "setup", "dmg")}
 
 
 def build(users, oddi_html):
-    murl, mfb = viro_manifest()
+    murl, mfb = ubur_manifest()
+    # ключи = data-p карточек на сайте (index.html)
     payload = {"products": {
-        "viro": {"manifest": murl, "fallback": mfb},
-        "qalam": {"repo": f"{OWNER}/qalam", "fallback": latest("qalam")},
-        "jilo": {"repo": f"{OWNER}/jilo", "fallback": latest("jilo")},
-        "oddi": {"html": oddi_html},
-        "hisob": {"url": f"https://{OWNER}.github.io/hisob/"},
+        "ubur": {"manifest": murl, "fallback": mfb},
+        "ukilk": {"repo": f"{OWNER}/ukilk", "fallback": latest("ukilk")},
+        "urub": {"repo": f"{OWNER}/urub", "fallback": latest("urub")},
+        "uvoz": {"html": oddi_html},
+        "ushumor": {"url": f"https://{OWNER}.github.io/ushumor/"},
     }, "built": int(time.time())}
     key = AESGCM.generate_key(bit_length=256)
     iv = secrets.token_bytes(12)
@@ -88,7 +89,7 @@ def build(users, oddi_html):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", required=True)
-    ap.add_argument("--oddi", help="путь к Oddi.html")
+    ap.add_argument("--oddi", help="путь к uVoz.html (бывший Oddi)")
     ap.add_argument("--add", metavar="LOGIN")
     ap.add_argument("--password", help="пароль для --add (иначе сгенерируется)")
     ap.add_argument("--note", default="")
@@ -115,7 +116,7 @@ def main():
     if a.oddi:
         oddi = open(a.oddi, encoding="utf-8").read()
     else:
-        # Oddi хранится рядом с users.json в приватном репозитории
+        # uVoz (бывший Oddi) может лежать рядом с users.json в приватном репозитории
         cand = os.path.join(os.path.dirname(os.path.abspath(a.users)), "Oddi.html")
         if os.path.exists(cand):
             oddi = open(cand, encoding="utf-8").read()

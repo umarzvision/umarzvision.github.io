@@ -27,7 +27,7 @@ const visible = new WeakMap();
 const vio = new IntersectionObserver(es => es.forEach(e => visible.set(e.target, e.isIntersecting)));
 const watch = el => { visible.set(el, false); vio.observe(el); return () => visible.get(el) && !document.hidden; };
 
-/* ---------- Viro: таймлайн ---------- */
+/* ---------- uBur: таймлайн ---------- */
 (() => {
   const tracks = $('#vTracks'); if (!tracks) return;
   const lanes = $$('.v-lane', tracks).slice(0, 3);
@@ -48,7 +48,7 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
     d += `L${i} ${11 - a} `;
   }
   for (let i = 400; i >= 0; i -= 2) d += `L${i} ${11 + (Math.random() * 3 + 2) * (Math.abs(Math.sin(i * .053)) + .4)} `;
-  svg.innerHTML = `<path d="${d}Z" fill="rgba(242,92,25,.55)"/>`;
+  svg.innerHTML = `<path d="${d}Z" fill="rgba(242,78,12,.55)"/>`;
   const ph = $('#vPh'), tc = $('#vTc');
   const lane0 = lanes[0];
   const alive = watch(tracks);
@@ -72,7 +72,7 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
   requestAnimationFrame(loop);
 })();
 
-/* ---------- Qalam: печать ---------- */
+/* ---------- uKilk: печать ---------- */
 (() => {
   const txt = $('#qTxt'), flag = $('#qFlag'); if (!txt) return;
   const alive = watch(txt.closest('.viz'));
@@ -94,7 +94,7 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
   (async () => { for (let i = 0; ; i = (i + 1) % scenes.length) { await waitAlive(); await scenes[i](); txt.textContent = ''; await sleep(300); } })();
 })();
 
-/* ---------- Jilo: шторка до/после ---------- */
+/* ---------- uRub: шторка до/после ---------- */
 (() => {
   const box = $('#jBox'); if (!box) return;
   const alive = watch(box);
@@ -113,7 +113,7 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
   requestAnimationFrame(loop);
 })();
 
-/* ---------- Oddi: волна ---------- */
+/* ---------- uVoz: волна ---------- */
 (() => {
   const wave = $('#oWave'); if (!wave) return;
   const N = 72, sel = $('#oSel'), tm = $('#oTime'), pill = $('#oPill');
@@ -151,8 +151,7 @@ const watch = el => { visible.set(el, false); vio.observe(el); return () => visi
   step(); setInterval(step, 2000);
 })();
 
-/* ---------- Anjom: карточка ближайшей съёмки ---------- */
-const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
+/* ---------- uRuz: карточка ближайшей съёмки ---------- */
 (() => {
   const box = $('.a-dm'); if (!box) return;
   const alive = watch(box);
@@ -184,7 +183,7 @@ const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
   if (reduce) fields.forEach(f => f.classList.add('on'));
 })();
 
-/* ---------- uSub: текст режется на субтитры ---------- */
+/* ---------- uZer: текст режется на субтитры ---------- */
 (() => {
   const box = $('.u-dm'); if (!box) return;
   const alive = watch(box);
@@ -221,7 +220,7 @@ const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
   }, 1100);
 })();
 
-/* ---------- Hisob: новые траты ---------- */
+/* ---------- uShumor: новые траты ---------- */
 (() => {
   const rows = $('#hRows'), sum = $('#hSum'); if (!rows) return;
   const alive = watch(rows);
@@ -242,7 +241,7 @@ const ANJOM_URL = 'https://ustokhona.github.io/anjom/';
    логин и пароль; пароль открывает общий ключ, ключ открывает ссылки.
    ================================================================= */
 const VAULT_URL = 'data/vault.json';
-const SKEY = 'ustokhona.session';
+const SKEY = 'umarz.session';
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const tob64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -256,7 +255,7 @@ async function getVault() {
   return (vaultCache = await r.json());
 }
 async function userId(login) {
-  return hex(await crypto.subtle.digest('SHA-256', te.encode('ustokhona|' + login.trim().toLowerCase())));
+  return hex(await crypto.subtle.digest('SHA-256', te.encode('umarz|' + login.trim().toLowerCase())));
 }
 async function unwrap(vault, login, pass) {
   const u = vault.users[await userId(login)];
@@ -341,7 +340,10 @@ function classify(name) {
   return null;
 }
 function renderButtons(el, version, files, extra = '') {
-  const list = files.map(f => ({ ...f, c: classify(f.name) })).filter(f => f.c)
+  // в релизах uKilk лежит копия Qalam-Setup-*.exe — она только для встроенного обновления старых версий
+  const hasNew = files.some(f => /^ukilk-setup/i.test(f.name));
+  const list = files.filter(f => !(hasNew && /^qalam-setup/i.test(f.name)))
+    .map(f => ({ ...f, c: classify(f.name) })).filter(f => f.c)
     .sort((a, b) => (a.c.os === OS ? -1 : 0) - (b.c.os === OS ? -1 : 0) || a.c.os.localeCompare(b.c.os) || a.c.rank - b.c.rank);
   const mainIdx = list.findIndex(f => f.c.os === OS && f.c.rank === 0);
   el.innerHTML = `<div class="dl-row">${list.map((f, i) =>
@@ -371,23 +373,22 @@ function unlock(login, data) {
       renderButtons(el, p.fallback.version, p.fallback.files);
       ghLatest(p.repo).then(r => renderButtons(el, r.version, r.files)).catch(() => {});
     } else if (p.manifest) {
-      const nm = p.names || ['Viro_Setup.exe', 'Viro.dmg'];
+      const nm = p.names || ['uBur_Setup.exe', 'uBur.dmg'];
       const show = m => renderButtons(el, m.version, [
         m.setup && { name: nm[0], url: m.setup }, m.dmg && { name: nm[1], url: m.dmg }].filter(Boolean),
         ' · обновления приходят прямо в панель Premiere');
       if (p.fallback) show(p.fallback); else el.innerHTML = '<div class="dl-soon">Загружаю ссылки…</div>';
       fetch(p.manifest + '?t=' + Date.now()).then(r => r.ok ? r.json() : Promise.reject()).then(show).catch(() => {});
-    } else if (id === 'oddi') {
-      if (!p.html) { el.innerHTML = '<div class="dl-soon">Oddi скоро появится здесь.</div>'; continue; }
-      el.innerHTML = `<div class="dl-row"><button class="main" data-oddi="open">${ICON_GO}Открыть Oddi</button>
-        <button data-oddi="save">${ICON_DL}Скачать Oddi.html</button></div>
+    } else if (p.html) {
+      el.innerHTML = `<div class="dl-row"><button class="main" data-oddi="open">${ICON_GO}Открыть uVoz</button>
+        <button data-oddi="save">${ICON_DL}Скачать uVoz.html</button></div>
         <div class="dl-meta">Работает в браузере на Windows и Mac. Файлы никуда не загружаются.</div>`;
       const blob = () => URL.createObjectURL(new Blob([p.html], { type: 'text/html' }));
       el.querySelector('[data-oddi=open]').onclick = () => window.open(blob(), '_blank');
-      el.querySelector('[data-oddi=save]').onclick = () => { const a = document.createElement('a'); a.href = blob(); a.download = 'Oddi.html'; a.click(); };
+      el.querySelector('[data-oddi=save]').onclick = () => { const a = document.createElement('a'); a.href = blob(); a.download = 'uVoz.html'; a.click(); };
     } else if (p.url) {
-      el.innerHTML = `<div class="dl-row"><a class="main" href="${esc(p.url)}" target="_blank" rel="noopener">${ICON_GO}Открыть Hisob</a></div>
-        <div class="dl-note">${OS === 'ios' ? 'Откройте в Safari → «Поделиться» → «На экран „Домой“».' : 'Hisob сделан для iPhone: откройте ссылку в Safari на телефоне → «Поделиться» → «На экран „Домой“».'}</div>`;
+      el.innerHTML = `<div class="dl-row"><a class="main" href="${esc(p.url)}" target="_blank" rel="noopener">${ICON_GO}Открыть uShumor</a></div>
+        <div class="dl-note">${OS === 'ios' ? 'Откройте в Safari → «Поделиться» → «На экран „Домой“».' : 'uShumor сделан для iPhone: откройте ссылку в Safari на телефоне → «Поделиться» → «На экран „Домой“».'}</div>`;
     }
   }
 }

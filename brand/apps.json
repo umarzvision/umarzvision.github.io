@@ -1,0 +1,56 @@
+[
+ {
+  "id": "umarz",
+  "name": "uMarz",
+  "letters": "M",
+  "desc": "платформа студии: сайт и профиль GitHub"
+ },
+ {
+  "id": "ugard",
+  "name": "uGard",
+  "letters": "G",
+  "desc": "восстановление кадров при низком FPS"
+ },
+ {
+  "id": "ubur",
+  "name": "uBur",
+  "letters": "B",
+  "desc": "автомонтаж подкастов и рилс"
+ },
+ {
+  "id": "ukilk",
+  "name": "uKilk",
+  "letters": "K",
+  "desc": "умная раскладка"
+ },
+ {
+  "id": "urub",
+  "name": "uRub",
+  "letters": "Rb",
+  "desc": "чистка полос и мерцания LED-экранов"
+ },
+ {
+  "id": "uvoz",
+  "name": "uVoz",
+  "letters": "V",
+  "desc": "простая работа с аудио"
+ },
+ {
+  "id": "uzer",
+  "name": "uZer",
+  "letters": "Z",
+  "desc": "генератор субтитров"
+ },
+ {
+  "id": "uruz",
+  "name": "uRuz",
+  "letters": "Rz",
+  "desc": "план работы"
+ },
+ {
+  "id": "ushumor",
+  "name": "uShumor",
+  "letters": "S",
+  "desc": "личный учёт расходов"
+ }
+]
