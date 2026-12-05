@@ -88,6 +88,7 @@ h1 .acc{background:linear-gradient(100deg,var(--acc) 10%,#FF8A3D 55%,var(--yel) 
 .ico.i5{left:-4%;bottom:30%;animation-delay:-4.2s}
 .ico.i6{left:41%;top:-1%;width:17%;animation-delay:-2.8s}
 .ico.i7{right:20%;bottom:0;width:17%;animation-delay:-5s}
+.ico.i8{left:22%;top:34%;width:15%;animation-delay:-3.1s}
 @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}
 
 /* бегущая строка */
@@ -389,6 +390,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .ico em{display:none}
   .dl a,.dl button{flex:1 1 auto;justify-content:center}
 }
+/* uGard — плавное замедление */
+.g-dm{padding:22px 22px 18px;height:100%;display:flex;flex-direction:column;gap:14px}
+.g-lanes{flex:1;display:grid;gap:12px;align-content:center}
+.g-lane{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center}
+.g-lbl{font-size:12.5px;color:var(--t3);line-height:1.25}
+.g-lbl b{color:var(--t1);font-size:15px}
+.g-mon{position:relative;height:62px;border-radius:12px;background:linear-gradient(180deg,#1a1f28,#12151b);border:1px solid var(--line);overflow:hidden}
+.g-mon::before{content:"";position:absolute;left:0;right:0;bottom:14px;height:1px;background:rgba(255,255,255,.07)}
+.g-mon em{position:absolute;right:10px;top:8px;font-style:normal;font-family:var(--fm);font-size:11px;color:var(--ok)}
+.g-mon.bad em{color:var(--bad)}
+.g-ball{position:absolute;top:17px;left:4%;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFB27D,var(--acc) 60%,var(--acc3));box-shadow:0 6px 18px rgba(242,92,25,.45)}
+.g-ball.sm{animation:gMove 3.2s linear infinite}
+.g-ball.st{animation:gMove 3.2s steps(6,end) infinite}
+@keyframes gMove{0%{left:4%}100%{left:calc(96% - 28px)}}
+.g-strip{position:relative;display:grid;grid-template-columns:repeat(16,1fr);gap:4px;padding-top:4px}
+.g-strip i{height:26px;border-radius:5px}
+.g-strip i.r,.g-leg i.r{background:var(--acc)}
+.g-strip i.a,.g-leg i.a{background:repeating-linear-gradient(135deg,#3a3315 0 4px,#2b2610 4px 8px);border:1px solid #6a5a12}
+.g-ph{position:absolute;top:-2px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.6);animation:gPh 3.2s linear infinite}
+.g-ph::before{content:"";position:absolute;top:-4px;left:-5px;width:12px;height:8px;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}
+@keyframes gPh{0%{left:0}100%{left:calc(100% - 2px)}}
+.g-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--t3)}
+.g-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (max-width:640px){.g-lane{grid-template-columns:70px 1fr}.g-strip i{height:20px}}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .rv{opacity:1;transform:none}

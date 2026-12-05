@@ -355,21 +355,27 @@ async function ghLatest(repo) {
   return { version: j.tag_name.replace(/^v/, ''), files: j.assets.map(a => ({ name: a.name, size: a.size, url: a.browser_download_url })) };
 }
 
+// Программы, ссылки которых берутся из их собственного файла версий на этом сайте (без пересборки vault)
+const LOCAL = {
+  ugard: { manifest: 'ugard/latest.json', names: ['uGard_Setup.exe', 'uGard_AppleSilicon.dmg'] },
+};
+
 function unlock(login, data) {
   document.body.classList.add('unlocked');
   $('#whoName').textContent = login;
   const P = data.products;
   for (const card of $$('[data-p]')) {
-    const id = card.dataset.p, p = P[id], el = card.querySelector('.dl');
+    const id = card.dataset.p, p = P[id] || LOCAL[id], el = card.querySelector('.dl');
     if (!p || !el) continue;
     if (p.repo) {
       renderButtons(el, p.fallback.version, p.fallback.files);
       ghLatest(p.repo).then(r => renderButtons(el, r.version, r.files)).catch(() => {});
     } else if (p.manifest) {
+      const nm = p.names || ['Viro_Setup.exe', 'Viro.dmg'];
       const show = m => renderButtons(el, m.version, [
-        m.setup && { name: 'Viro_Setup.exe', url: m.setup }, m.dmg && { name: 'Viro.dmg', url: m.dmg }].filter(Boolean),
+        m.setup && { name: nm[0], url: m.setup }, m.dmg && { name: nm[1], url: m.dmg }].filter(Boolean),
         ' · обновления приходят прямо в панель Premiere');
-      show(p.fallback);
+      if (p.fallback) show(p.fallback); else el.innerHTML = '<div class="dl-soon">Загружаю ссылки…</div>';
       fetch(p.manifest + '?t=' + Date.now()).then(r => r.ok ? r.json() : Promise.reject()).then(show).catch(() => {});
     } else if (id === 'oddi') {
       if (!p.html) { el.innerHTML = '<div class="dl-soon">Oddi скоро появится здесь.</div>'; continue; }

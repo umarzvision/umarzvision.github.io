@@ -1,0 +1,8 @@
+{
+ "version": "1.0.0",
+ "url": "https://ustokhona.github.io/ugard/releases/uGard_update_1.0.0.zip",
+ "sha256": "7180ddd6dc82e6fd92bdff400cddfc3eb96cb5162f7d8bc0aa7b6d57117c7551",
+ "setup": "https://ustokhona.github.io/ugard/uGard_Setup.exe",
+ "dmg": "https://ustokhona.github.io/ugard/uGard.dmg",
+ "notes": "Первая версия uGard: плавное замедление с дорисовкой кадров (RIFE), защита от склеек, починка пропущенных кадров."
+}
